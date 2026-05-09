@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PF Confessions · Admin Inbox</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0a0a1a;
+      color: #e0e0ff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .header {
+      background: rgba(255,255,255,0.03);
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 24px;
+      padding: 24px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      background: linear-gradient(135deg, #c44dff, #ff6b9d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 40px;
+      border: none;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .btn-refresh {
+      background: rgba(255,255,255,0.08);
+      color: #ccc;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .btn-refresh:hover { background: rgba(255,255,255,0.15); }
+
+    .btn-logout {
+      background: rgba(255,68,68,0.15);
+      color: #ff6b6b;
+      border: 1px solid rgba(255,68,68,0.3);
+    }
+    .btn-logout:hover { background: rgba(255,68,68,0.25); }
+
+    .msg-count {
+      color: #6a6a90;
+      font-size: 0.9rem;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .inbox {
+      max-width: 700px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 20px 18px;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .message-card:hover {
+      border-color: rgba(196,77,255,0.3);
+      background: rgba(196,77,255,0.03);
+    }
+
+    .message-card .text {
+      font-size: 1.05rem;
+      line-height: 1.5;
+      color: #d0d0f0;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    .message-card .meta {
+      font-size: 0.75rem;
+      color: #5a5a80;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .unread-dot {
+      width: 10px;
+      height: 10px;
+      background: #c44dff;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #4a4a6a;
+    }
+    .empty-state .icon { font-size: 4rem; margin-bottom: 16px; }
+    .empty-state p { font-size: 1.1rem; }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #5a5a80;
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .delete-btn:hover { background: rgba(255,68,68,0.1); color: #ff6b6b; }
+
+    /* Lock Screen */
+    #lockScreen {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 80vh;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    #lockScreen h2 { color: #aaa; font-weight: 400; }
+
+    #lockScreen input {
+      background: rgba(255,255,255,0.05);
+      border: 2px solid rgba(255,255,255,0.15);
+      padding: 14px 20px;
+      border-radius: 40px;
+      color: #fff;
+      font-size: 1rem;
+      text-align: center;
+      outline: none;
+      width: 260px;
+      font-family: inherit;
+    }
+    #lockScreen input:focus { border-color: #c44dff; }
+
+    #lockScreen button {
+      padding: 12px 32px;
+      border-radius: 40px;
+      border: none;
+      background: linear-gradient(135deg, #c44dff, #ff6b9d);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    #mainContent { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Lock Screen -->
+  <div id="lockScreen">
+    <h2>🔐 PF Confessions Admin</h2>
+    <input type="password" id="passwordInput" placeholder="Enter password..." onkeydown="if(event.key==='Enter')unlock()">
+    <button onclick="unlock()">Unlock Inbox</button>
+  </div>
+
+  <!-- Main Inbox -->
+  <div id="mainContent">
+    <div class="header">
+      <h1>📬 PF Confessions Inbox</h1>
+      <div class="header-buttons">
+        <button class="btn btn-refresh" onclick="loadMessages()">🔄 Refresh</button>
+        <button class="btn btn-logout" onclick="logout()">🔒 Lock</button>
+      </div>
+    </div>
+
+    <div class="msg-count"><span id="msgCount">Loading...</span></div>
+
+    <div class="inbox" id="inbox">
+      <div class="empty-state">
+        <div class="icon">📭</div>
+        <p>No confessions yet...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    // ============================================
+    // 🔥 YOUR FIREBASE CONFIG
+    // ============================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDu0kdJSVjmNstnvJXG-GylmGf6_JRKxiE",
+      authDomain: "pfconfessions-c4fee.firebaseapp.com",
+      projectId: "pfconfessions-c4fee",
+      storageBucket: "pfconfessions-c4fee.firebasestorage.app",
+      messagingSenderId: "326961596962",
+      appId: "1:326961596962:web:0ef4c5ba2582db6812987b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // ============================================
+    // 🔑 PASSWORD (obfuscated)
+    // ============================================
+    const _k = "UEVSRlJDVEZBTUlMSUEuMjAyNg=="; // base64 encoded
+
+    function checkPassword(input) {
+      return btoa(input) === _k;
+    }
+
+    // ============================================
+    // LOCK / UNLOCK
+    // ============================================
+    function unlock() {
+      const input = document.getElementById('passwordInput').value;
+      if (checkPassword(input)) {
+        document.getElementById('lockScreen').style.display = 'none';
+        document.getElementById('mainContent').style.display = 'block';
+        document.getElementById('passwordInput').value = '';
+        loadMessages();
+      } else {
+        alert('❌ Wrong password!');
+        document.getElementById('passwordInput').value = '';
+      }
+    }
+
+    function logout() {
+      document.getElementById('lockScreen').style.display = 'flex';
+      document.getElementById('mainContent').style.display = 'none';
+      document.getElementById('passwordInput').value = '';
+    }
+
+    // ============================================
+    // LOAD MESSAGES
+    // ============================================
+    async function loadMessages() {
+      const inbox = document.getElementById('inbox');
+      const countSpan = document.getElementById('msgCount');
+
+      try {
+        const snapshot = await db.collection('messages')
+          .orderBy('timestamp', 'desc')
+          .limit(100)
+          .get();
+
+        const messages = [];
+        snapshot.forEach(doc => {
+          messages.push({ id: doc.id, ...doc.data() });
+        });
+
+        countSpan.textContent = `${messages.length} message${messages.length !== 1 ? 's' : ''}`;
+
+        if (messages.length === 0) {
+          inbox.innerHTML = `
+            <div class="empty-state">
+              <div class="icon">📭</div>
+              <p>No confessions yet...</p>
+              <p style="font-size:0.8rem;color:#5a5a80;margin-top:8px;">Share the link to start receiving messages.</p>
+            </div>`;
+          return;
+        }
+
+        inbox.innerHTML = messages.map(msg => {
+          const date = msg.timestamp ? new Date(msg.timestamp.toDate()).toLocaleString('en-NG', {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit'
+          }) : 'Just now';
+
+          return `
+            <div class="message-card">
+              <div class="text">${escapeHTML(msg.message)}</div>
+              <div class="meta">
+                <span><span class="unread-dot"></span> ${date}</span>
+                <button class="delete-btn" onclick="deleteMsg('${msg.id}')">🗑 Delete</button>
+              </div>
+            </div>`;
+        }).join('');
+
+      } catch (error) {
+        console.error('Error:', error);
+        inbox.innerHTML = '<p style="color:#ff6b6b;text-align:center;">⚠️ Failed to load. Check your Firestore rules.</p>';
+      }
+    }
+
+    // ============================================
+    // DELETE MESSAGE
+    // ============================================
+    async function deleteMsg(id) {
+      if (!confirm('Delete this confession permanently?')) return;
+      try {
+        await db.collection('messages').doc(id).delete();
+        loadMessages();
+      } catch (error) {
+        alert('Delete failed. Try again.');
+      }
+    }
+
+    // ============================================
+    // HELPER
+    // ============================================
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
